@@ -55,8 +55,8 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/DEPENDENCIES"
-            excludes += "META-INF/LICENSE*"
-            excludes += "META-INF/NOTICE*"
+            excludes += "META-INF/LICENSE"
+            excludes += "META-INF/NOTICE"
         }
     }
 
@@ -64,6 +64,12 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.incremental", "true")
+    arg("room.generateKotlin", "true")
 }
 
 dependencies {
@@ -105,12 +111,12 @@ dependencies {
 
     // Coroutines & Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
-    // PDFBox-Android (text extraction + password-protected PDFs)
+    // PdfBox-Android (text extraction + password-protected PDFs)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
-    // Offline Arabic OCR (Tesseract 5.5.1 via Tesseract4Android)
+    // Offline Arabic OCR (Tesseract 5.5.x via Tesseract4Android)
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
     // HTML / EPUB parsing & sanitization
@@ -125,6 +131,5 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
-    androidTestImplementation("androidx.room:room-testing:$roomVersion")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
