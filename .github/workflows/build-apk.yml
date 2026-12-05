@@ -1,0 +1,71 @@
+name: Build MEDAD APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Debug APK & Run Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.10.2 with caching
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Fetch Arabic OCR model (ara.traineddata - Apache 2.0)
+        run: |
+          mkdir -p app/src/main/assets/tessdata
+          if [ ! -f app/src/main/assets/tessdata/ara.traineddata ]; then
+            curl -fL "https://github.com/tesseract-ocr/tessdata_fast/raw/main/ara.traineddata" \
+              -o app/src/main/assets/tessdata/ara.traineddata
+          fi
+          ls -lh app/src/main/assets/tessdata/ara.traineddata
+          test -s app/src/main/assets/tessdata/ara.traineddata
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint
+        run: gradle lintDebug --no-daemon
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Verify APK exists and is non-empty
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: APK not found at $APK_PATH"
+            exit 1
+          fi
+          SIZE=$(stat -c%s "$APK_PATH")
+          if [ "$SIZE" -lt 100000 ]; then
+            echo "ERROR: APK file is unexpectedly small ($SIZE bytes)"
+            exit 1
+          fi
+          ls -lh "$APK_PATH"
+
+      - name: Upload MEDAD-APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MEDAD-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
